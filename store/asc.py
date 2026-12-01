@@ -35,12 +35,21 @@ MORE TO DO
 
 No account needed. Your progress stays on your device.'''
 META=dict(description=DESC,keywords='restaurant,waiter,diner,cooking,tycoon,idle,serving,food,mini games,arcade,chef,cafe,tips',promotionalText="Road trip update! Run diners in Nashville, Miami, New Orleans, Austin and New York, then try to beat the Boss at his own job.",supportUrl=SITE+'/support.html',marketingUrl=SITE+'/support.html')
+VER=os.environ.get('VER','1.1')
+WN="New: Road Trip Postcards! Finish shifts to collect postcards from every city on the trip. Fill a city's set of 9 to win $1,000 for your diner."
+EDIT=('PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED','METADATA_REJECTED')
+def ensure_version():
+    vs=g(f'/v1/apps/{APP}/appStoreVersions?limit=10')['data']
+    if any(x['attributes']['appStoreState'] in EDIT for x in vs):return
+    r=api('POST','/v1/appStoreVersions',json={'data':{'type':'appStoreVersions','attributes':{'platform':'IOS','versionString':VER},'relationships':{'app':{'data':{'type':'apps','id':APP}}}}});print('new version',VER,r.status_code,r.text[:300])
 def metadata():
+    ensure_version()
+    live=any(x['attributes']['appStoreState']=='READY_FOR_SALE' for x in g(f'/v1/apps/{APP}/appStoreVersions?limit=10')['data'])
     v=[x for x in g(f'/v1/apps/{APP}/appStoreVersions?limit=10')['data'] if x['attributes']['appStoreState'] in('PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED','METADATA_REJECTED')][0];vid=v['id']
     api('PATCH',f'/v1/apps/{APP}',json={'data':{'type':'apps','id':APP,'attributes':{'contentRightsDeclaration':'DOES_NOT_USE_THIRD_PARTY_CONTENT'}}})
     loc=g(f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data'][0]
-    r=api('PATCH',f"/v1/appStoreVersionLocalizations/{loc['id']}",json={'data':{'type':'appStoreVersionLocalizations','id':loc['id'],'attributes':META}});print('version loc',r.status_code)
-    info=[i for i in g(f'/v1/apps/{APP}/appInfos')['data'] if i['attributes']['state']!='READY_FOR_DISTRIBUTION'][0];iid=info['id']
+    r=api('PATCH',f"/v1/appStoreVersionLocalizations/{loc['id']}",json={'data':{'type':'appStoreVersionLocalizations','id':loc['id'],'attributes':dict(META,**({'whatsNew':WN} if live else {}))}});print('version loc',r.status_code)
+    _ai=g(f'/v1/apps/{APP}/appInfos')['data'];info=([i for i in _ai if i['attributes']['state']!='READY_FOR_DISTRIBUTION'] or _ai)[0];iid=info['id']
     il=g(f'/v1/appInfos/{iid}/appInfoLocalizations')['data'][0]
     r=api('PATCH',f"/v1/appInfoLocalizations/{il['id']}",json={'data':{'type':'appInfoLocalizations','id':il['id'],'attributes':{'subtitle':'Serve Fast. Build Your Diner.','privacyPolicyUrl':SITE+'/privacy.html'}}});print('info loc',r.status_code)
     r=api('PATCH',f'/v1/appInfos/{iid}',json={'data':{'type':'appInfos','id':iid,'relationships':{'primaryCategory':{'data':{'type':'appCategories','id':'GAMES'}},'primarySubcategoryOne':{'data':{'type':'appCategories','id':'GAMES_CASUAL'}},'primarySubcategoryTwo':{'data':{'type':'appCategories','id':'GAMES_SIMULATION'}}}}});print('category',r.status_code)
