@@ -529,7 +529,7 @@ function endRun(){bossRestore();phase='off';const r=run,prev={rank:S.rank};
  if(r.mode==='daily'){const d=dayKey();if(S.dailyDay!==d){S.dailyDay=d;S.dailyBest=0;}if(r.score>S.dailyBest){S.dailyBest=r.score;L.push('New daily best!');}}
  if(nb)L.push('NEW SHIFT MODE BEST!');if(S.beatTarget){L.push(r.score>S.beatTarget?'🎯 CHALLENGE BEATEN by '+(r.score-S.beatTarget)+'!':'🎯 Short of the challenge by '+(S.beatTarget-r.score));S.beatTarget=0;}save();window.gcScore&&gcScore(r.mode,r.score);
  let head='SHIFT OVER',win=0,chips=[`✅ ${r.cleared} orders`,`⚡ x${rate().toFixed(2)}`];if(r.mode==='vs'){win=r.lives>0||(r.botLives<=0&&r.score>=r.botScore);head=win?'YOU BEAT '+r.ai.n.toUpperCase()+'!':r.ai.n.toUpperCase()+' WINS';chips=[`You ${r.score}`,`👔 Boss ${r.botScore}`];}else if(r.mode==='ch'&&r.target){win=r.score>r.target;head=win?'CHALLENGE WON!':'SO CLOSE…';chips=[`You ${r.score}`,`Them ${r.target}`];}else chips.push(`🏆 Best ${S.smBest}`);
- const rew=`<b>+$${coins}</b> · <b>+${xp} XP</b>`+L.slice(1).map(x=>`<span class="pill">${x}</span>`).join('');
+ const rew=`<b>+$${coins}</b> · <b>+${xp} XP</b>`+L.slice(1).map(x=>`<span class="pill">${x}</span>`).join('')+(window.dsPostcard?dsPostcard(r):'');
  show(`<div class="endbox"><div class="stamp ${win?'ok':''}">${head}</div><canvas id="endPv"></canvas><div class="bub">"${pk(ROAST.over)}"</div>
  <div class="scard"><div class="slbl">SCORE</div><div class="sbig">${r.score}</div><div class="chips">${chips.map(c=>`<span>${c}</span>`).join('')}</div></div>
  <div class="rew">${rew}</div>${r.mode!=='vs'?`<div id="subBox" style="width:100%"></div>`:''}
