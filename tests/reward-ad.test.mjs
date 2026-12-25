@@ -1,4 +1,4 @@
-// node --test tests/  : the rewarded ad must pay out through the real iPhone bridge, where addListener returns a plain handle.
+// node --test 'tests/*.test.mjs' : the rewarded ad must pay out through the real iPhone bridge, where addListener returns a plain handle.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const src=fs.readFileSync(new URL('../native.js',import.meta.url),'utf8');
 function phone({promise=false,watch=true,fill=true,present=true}={}){const L={},req=[];const fire=e=>(L[e]||[]).slice().forEach(f=>f({}));
