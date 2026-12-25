@@ -2,17 +2,23 @@
 (()=>{
 const CAP=window.Capacitor,NAT=CAP&&CAP.isNativePlatform&&CAP.isNativePlatform();if(!NAT)return;
 const PL=n=>(CAP.registerPlugin?CAP.registerPlugin(n):CAP.Plugins[n]);
-// ---- AdMob: swap these two test IDs for your real ones (also GADApplicationIdentifier in ios/App/App/Info.plist)
-const AD_REWARD_ID='ca-app-pub-3321938987480073/9751596349',AD_TESTING=false;
+// ---- AdMob (app id is GADApplicationIdentifier in ios/App/App/Info.plist)
+// AD_TESTING stays true here so test builds only get Google's test ads. The iOS workflow flips it when run with ad_mode: production.
+const AD_REWARD_ID='ca-app-pub-3321938987480073/9751596349',AD_TESTING=true;
 const AM=PL('AdMob');let amReady=null;
 const amInit=()=>amReady||(amReady=AM.initialize({initializeForTesting:AD_TESTING}).catch(()=>{}));amInit();
-window.dsRewardAd=async()=>{try{await amInit();let rewarded=false;
- const h1=await AM.addListener('onRewardedVideoAdReward',()=>{rewarded=true;});
- const done=new Promise(res=>{AM.addListener('onRewardedVideoAdDismissed',()=>res()).then(h=>done.h2=h);AM.addListener('onRewardedVideoAdFailedToShow',()=>res()).then(h=>done.h3=h);});
- await AM.prepareRewardVideoAd({adId:AD_REWARD_ID,isTesting:AD_TESTING});
- window.dsMusicOff&&dsMusicOff();AM.showRewardVideoAd().catch(()=>{});
- await Promise.race([done,new Promise(r=>setTimeout(r,120000))]);
- [h1,done.h2,done.h3].forEach(h=>h&&h.remove&&h.remove());return rewarded;}catch(e){return false;}};
+// Resolves true once the player has earned the reward and closed the ad.
+window.dsRewardAd=async()=>{let rewarded=false,close,timer;const closed=new Promise(r=>{close=r;}),hs=[];
+ // The iPhone bridge returns the listener handle directly (not a promise); await works for both.
+ const on=async(e,f)=>{hs.push(await AM.addListener(e,f));};
+ try{await amInit();
+  await on('onRewardedVideoAdReward',()=>{rewarded=true;});
+  await on('onRewardedVideoAdDismissed',close);await on('onRewardedVideoAdFailedToShow',close);
+  await AM.prepareRewardVideoAd({adId:AD_REWARD_ID,isTesting:AD_TESTING});
+  window.dsMusicOff&&dsMusicOff();AM.showRewardVideoAd().then(()=>{rewarded=true;},close);
+  await Promise.race([closed,new Promise(r=>{timer=setTimeout(r,120000);})]);
+ }catch(e){}
+ clearTimeout(timer);hs.forEach(h=>{try{h&&h.remove&&h.remove();}catch(e){}});return rewarded;};
 // ---- Game Center
 const GC=PL('GameCenter'),LB_ID='dontspill.shift.best';let gcOk=false;
 setTimeout(()=>GC.signIn().then(r=>{gcOk=!!(r&&r.authenticated);if(gcOk&&S.smBest)GC.submitScore({leaderboardId:LB_ID,score:S.smBest|0}).catch(()=>{});}).catch(()=>{}),1500);

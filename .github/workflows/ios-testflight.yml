@@ -9,6 +9,12 @@ name: iOS TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      ad_mode:
+        description: "test = Google's test ads (TestFlight). production = real ads (App Store release only)"
+        type: choice
+        options: [test, production]
+        default: test
   push:
     branches: [main]
     paths:
@@ -31,6 +37,7 @@ jobs:
     runs-on: macos-26
     env:
       TEAM_ID: FHGP486J8U
+      AD_MODE: ${{ inputs.ad_mode || 'test' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,6 +51,12 @@ jobs:
       - name: Build web app and sync iOS project
         run: |
           npm run build
+          if [ "$AD_MODE" = production ]; then
+            sed -i '' 's/AD_TESTING=true;/AD_TESTING=false;/' www/native.js
+            grep -q 'AD_TESTING=false;' www/native.js
+          else
+            grep -q 'AD_TESTING=true;' www/native.js
+          fi
           npx cap sync ios
 
       - name: Prepare App Store Connect API key
