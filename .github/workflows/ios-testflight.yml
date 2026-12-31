@@ -9,18 +9,7 @@ name: iOS TestFlight
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '*.js'
-      - '*.html'
-      - 'ios/**'
-      - 'plugins/**'
-      - 'assets/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.json'
-      - '.github/workflows/ios-testflight.yml'
+  # Started by hand only: website edits must not send a build to Apple.
 
 concurrency:
   group: ios-testflight
